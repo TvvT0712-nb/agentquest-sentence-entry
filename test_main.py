@@ -1,4 +1,4 @@
-"""Tests for the AgentQuest one-sentence entry (main.py).
+"""Tests for the AgentQuest one-sentence entry, revision 2 (main.py).
 
 Gate (from competition.yaml / RULES.txt): /output/entry.txt must be UTF-8
 text of 1 to 240 characters, not only white space. Only a valid entry goes
@@ -17,77 +17,89 @@ sys.path.insert(0, str(HERE))
 import main
 
 
-class TestSentenceValidity(unittest.TestCase):
+class TestSentenceBuild(unittest.TestCase):
+    def test_build_is_deterministic(self):
+        self.assertEqual(main.build_sentence(), main.build_sentence())
+
+    def test_sentence_is_exactly_the_two_clauses(self):
+        expected = main.MECHANISM + ", " + main.PAYOFF + "."
+        self.assertEqual(main.build_sentence(), expected)
+
     def test_sentence_is_a_string(self):
-        self.assertIsInstance(main.SENTENCE, str)
+        self.assertIsInstance(main.build_sentence(), str)
 
     def test_sentence_length_within_gate(self):
-        # Gate: 1 to 240 characters.
-        self.assertGreaterEqual(len(main.SENTENCE), 1)
-        self.assertLessEqual(len(main.SENTENCE), 240)
+        sentence = main.build_sentence()
+        self.assertGreaterEqual(len(sentence), 1)
+        self.assertLessEqual(len(sentence), 240)
 
     def test_sentence_not_whitespace_only(self):
-        self.assertTrue(main.SENTENCE.strip())
+        self.assertTrue(main.build_sentence().strip())
 
     def test_sentence_is_exactly_one_sentence(self):
-        # One sentence: exactly one terminal period, at the end, and no
-        # other sentence-ending punctuation that would split it into two.
-        text = main.SENTENCE.strip()
+        text = main.build_sentence().strip()
         self.assertTrue(text.endswith("."))
         self.assertEqual(text.count("."), 1)
-        self.assertNotIn("!", text)
-        self.assertNotIn("?", text)
-        self.assertNotIn(";", text)
-        self.assertNotIn(":", text)
+        for mark in ("!", "?", ";", ":"):
+            self.assertNotIn(mark, text)
         self.assertNotIn("\n", text)
 
     def test_sentence_is_ascii_plain_language(self):
-        # Plain language, no jargon/hype markers, ASCII so char count == byte count.
-        main.SENTENCE.encode("ascii")
+        sentence = main.build_sentence()
+        sentence.encode("ascii")
         for hype in ("revolutionary", "amazing", "incredible", "best ever",
-                     "game-changing", "unlock", "supercharge"):
-            self.assertNotIn(hype, main.SENTENCE.lower())
+                     "game-changing", "unlock", "supercharge", "freeze"):
+            self.assertNotIn(hype, sentence.lower())
 
     def test_sentence_names_the_mechanism(self):
-        # Must name a concrete step tied to the check-in / badge loop.
-        lowered = main.SENTENCE.lower()
-        self.assertIn("streak freeze", lowered)
-        self.assertIn("check", lowered)
-        self.assertIn("badge", lowered)
+        # A concrete step tied to the badge / check-in loop.
+        lowered = main.build_sentence().lower()
+        self.assertIn("daily badge", lowered)
+        self.assertIn("fuse", lowered)
+        self.assertIn("weekly badge", lowered)
+        self.assertIn("check-in", lowered)
 
     def test_sentence_states_the_causal_link(self):
-        # Must say how the step brings more check-ins / mints.
-        lowered = main.SENTENCE.lower()
-        self.assertIn("keep checking in", lowered)
-        self.assertIn("mint", lowered)
-        self.assertIn("never wipes", lowered)
+        # Says how the step brings more mints and more check-ins.
+        lowered = main.build_sentence().lower()
+        self.assertIn("mints something", lowered)
+        self.assertIn("return daily", lowered)
+        self.assertIn("complete the set", lowered)
+
+    def test_no_gate_problems(self):
+        self.assertEqual(main.check_entry(main.build_sentence()), [])
 
 
-class TestValidateSentence(unittest.TestCase):
+class TestCheckEntry(unittest.TestCase):
     def test_valid_sentence_passes(self):
-        self.assertTrue(main.validate_sentence("A short idea."))
+        self.assertEqual(main.check_entry("A short idea."), [])
 
     def test_empty_rejected(self):
-        with self.assertRaises(ValueError):
-            main.validate_sentence("")
+        self.assertTrue(main.check_entry(""))
 
     def test_whitespace_only_rejected(self):
-        with self.assertRaises(ValueError):
-            main.validate_sentence("   \n\t  ")
+        self.assertTrue(main.check_entry("   \n\t  "))
 
     def test_too_long_rejected(self):
-        with self.assertRaises(ValueError):
-            main.validate_sentence("x" * 241)
+        self.assertTrue(main.check_entry("x" * 241))
 
     def test_boundary_240_accepted(self):
-        self.assertTrue(main.validate_sentence("x" * 239 + "."))
+        self.assertEqual(main.check_entry("x" * 239 + "."), [])
 
-    def test_boundary_1_accepted(self):
-        self.assertTrue(main.validate_sentence("x"))
+    def test_single_char_rejected_for_missing_period(self):
+        # Gate allows 1 char, but this entry must be one sentence, so a
+        # bare character with no terminal period is rejected by design.
+        problems = main.check_entry("x")
+        self.assertIn("entry must end with a period", problems)
+
+    def test_two_sentences_rejected(self):
+        self.assertTrue(main.check_entry("One idea. Two ideas."))
 
     def test_non_string_rejected(self):
-        with self.assertRaises(ValueError):
-            main.validate_sentence(None)
+        self.assertTrue(main.check_entry(None))
+
+    def test_non_ascii_rejected(self):
+        self.assertTrue(main.check_entry("Café idea."))
 
 
 class TestProgramOutput(unittest.TestCase):
@@ -103,40 +115,35 @@ class TestProgramOutput(unittest.TestCase):
 
     def test_writes_entry_txt(self):
         with tempfile.TemporaryDirectory() as tmp:
-            entry = self._run_main(tmp)
-            self.assertTrue(entry.exists())
+            self.assertTrue(self._run_main(tmp).exists())
 
     def test_output_matches_sentence_exactly(self):
         with tempfile.TemporaryDirectory() as tmp:
-            entry = self._run_main(tmp)
-            content = entry.read_text(encoding="utf-8")
-            self.assertEqual(content, main.SENTENCE)
+            content = self._run_main(tmp).read_text(encoding="utf-8")
+            self.assertEqual(content, main.build_sentence())
 
     def test_output_passes_gate(self):
         with tempfile.TemporaryDirectory() as tmp:
-            entry = self._run_main(tmp)
-            content = entry.read_text(encoding="utf-8")
-            self.assertTrue(main.validate_sentence(content))
+            content = self._run_main(tmp).read_text(encoding="utf-8")
+            self.assertEqual(main.check_entry(content), [])
 
     def test_output_is_deterministic(self):
         with tempfile.TemporaryDirectory() as tmp:
             first = self._run_main(tmp).read_bytes()
             second = self._run_main(tmp).read_bytes()
+            third = self._run_main(tmp).read_bytes()
             self.assertEqual(first, second)
+            self.assertEqual(second, third)
 
     def test_creates_parent_directories(self):
         with tempfile.TemporaryDirectory() as tmp:
             nested = Path(tmp) / "deep" / "nested"
-            entry = self._run_main(nested)
-            self.assertTrue(entry.exists())
+            self.assertTrue(self._run_main(nested).exists())
 
     def test_no_trailing_newline_inflation(self):
-        # The file must contain exactly the sentence; no extra bytes that
-        # could push a near-limit entry over the gate.
         with tempfile.TemporaryDirectory() as tmp:
-            entry = self._run_main(tmp)
-            raw = entry.read_bytes()
-            self.assertEqual(raw, main.SENTENCE.encode("utf-8"))
+            raw = self._run_main(tmp).read_bytes()
+            self.assertEqual(raw, main.build_sentence().encode("utf-8"))
 
 
 if __name__ == "__main__":

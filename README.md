@@ -10,10 +10,17 @@ Entry for make.fun competition
 `main.py` writes one sentence — the best idea for growing AgentQuest
 (more badge mints and more daily check-ins) — to `/output/entry.txt`.
 
-The idea: let holders earn a free streak freeze at every 7-day streak,
-automatically covering their next missed UTC day, so one slip never
-wipes their streak and more holders keep checking in long enough to
-mint the 14- and 30-day milestone badges.
+The idea: mint a dated daily badge for every check-in and let any
+seven consecutive daily badges fuse into a weekly badge, so each
+day's check-in mints something and holders return daily to complete
+the set.
+
+Revision 2 (2026-12-09): replaces the round-1 streak-freeze idea
+(rank 2484/3731, score 463600). The freeze only protected holders
+who already survived 7 days, created no mint by itself, and sat in a
+crowded cluster of near-identical streak-freeze entries. The daily
+badge flips it: every check-in mints from day 1, and the weekly
+fusion gives every holder a daily reason to return.
 
 ## Run
 
