@@ -14,7 +14,9 @@ progression plus loss aversion. The level itself becomes the scarce
 collectible, and a missed day costs everything built so far, so the
 pull to come back tomorrow is stronger. It works for every holder
 alone, with no partner needed, and it never caps how many badges
-can be minted.
+can be minted. Against the judge's brief it names a buildable step
+first and states the causal link second: each check-in mints a
+higher level, and the reset is what pulls the holder back daily.
 
 Gate: /output/entry.txt must be UTF-8 text of 1 to 240 characters,
 not only white space, and must be exactly one sentence. This program
