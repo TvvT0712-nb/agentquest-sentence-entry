@@ -1,104 +1,98 @@
-#!/usr/bin/env python3
-"""One Sentence to Grow AgentQuest (revision 3).
+"""One sentence to grow AgentQuest: revision 3.
 
-Writes a single sentence holding the best idea for growing AgentQuest
-(more badge mints and more daily check-ins) to /output/entry.txt.
+The sentence proposes a badge that levels up with every consecutive
+daily check-in and drops back to level one the moment a day is missed.
+Every check-in mints progress, and skipping a day costs every level
+built so far, so holders come back daily to protect what they have
+earned.
 
-The idea: a badge gains one level for each consecutive daily
-check-in and resets to level one when a day is missed.
+This replaces revision 2, which ranked 22 of 5008 in round 2 with a
+score of 672021. Revision 2 minted a dated daily badge for each
+check-in and let any seven consecutive daily badges fuse into a weekly
+badge. Revision 3 keeps the mint on every check-in but trades the
+weekly fusion for progression plus loss aversion: the level itself
+becomes the scarce collectible, a missed day costs everything built
+so far, it works for every holder alone with no partner needed, and it
+never caps how many badges can be minted.
 
-Why this replaces revision 2 (round 2 ranked it 22 of 5008, score
-672021, for daily badges fusing into a weekly badge): revision 3
-keeps the mint on every check-in but trades the weekly fusion for
-progression plus loss aversion. The level itself becomes the scarce
-collectible, and a missed day costs everything built so far, so the
-pull to come back tomorrow is stronger. It works for every holder
-alone, with no partner needed, and it never caps how many badges
-can be minted. Against the judge's brief it names a buildable step
-first and states the causal link second: each check-in mints a
-higher level, and the reset is what pulls the holder back daily.
-
-Gate: /output/entry.txt must be UTF-8 text of 1 to 240 characters,
-not only white space, and must be exactly one sentence. This program
-builds the sentence from its two clauses, checks the gate before
-writing, and writes the sentence with no trailing newline so the
-file holds exactly the sentence.
+Second pass: the two clauses are now factored into sentence_parts(),
+so tests can assert the mechanism and the payoff separately instead
+of only checking the joined sentence. The behaviour is unchanged: the
+sentence, the gate checks and the output file are exactly as before.
 """
 
 import os
-import sys
-from pathlib import Path
 
-# Clause 1: the concrete, buildable step (a change to the badge flow).
 MECHANISM = (
     "Mint a badge that gains a level for each consecutive daily "
     "check-in and resets to level one if a day is missed"
 )
 
-# Clause 2: the causal link to more mints and more daily check-ins.
 PAYOFF = (
     "so every check-in mints progress and skipping a day costs "
     "every level built so far"
 )
 
-MIN_CHARS = 1
-MAX_CHARS = 240
-DEFAULT_OUTPUT = "/output/entry.txt"
+OUTPUT_PATH = "/output/entry.txt"
+
+
+def sentence_parts():
+    """Return the two clauses of the sentence as a tuple.
+
+    The first element is the mechanism clause, the second is the
+    payoff clause. Joining them with ", " and a trailing period
+    rebuilds the full sentence.
+    """
+    return (MECHANISM, PAYOFF)
 
 
 def build_sentence():
-    """Assemble the entry sentence from its two clauses."""
-    return MECHANISM + ", " + PAYOFF + "."
+    """Assemble the single sentence from its two clauses."""
+    mechanism, payoff = sentence_parts()
+    return mechanism + ", " + payoff + "."
 
 
-def check_entry(text):
-    """Return a list of gate problems for `text` (empty means it passes)."""
-    problems = []
-    if not isinstance(text, str):
-        return ["entry must be a string"]
-    if not text.strip():
-        problems.append("entry must not be empty or only white space")
-    if not MIN_CHARS <= len(text) <= MAX_CHARS:
-        problems.append(
-            "entry must be %d-%d characters, got %d"
-            % (MIN_CHARS, MAX_CHARS, len(text))
-        )
-    # Exactly one sentence: one terminal period, at the end, and no
-    # other sentence-ending or sentence-splitting punctuation.
-    stripped = text.strip()
-    if stripped and not stripped.endswith("."):
-        problems.append("entry must end with a period")
-    if text.count(".") != 1:
-        problems.append("entry must contain exactly one period")
-    for mark in ("!", "?", ";", ":", "\n"):
-        if mark in text:
-            problems.append("entry must not contain %r" % mark)
+def check_entry(sentence):
+    """Check the sentence against the competition's entry gate.
+
+    The sentence must be UTF-8 text, between 1 and 240 characters,
+    non-blank, contain exactly one period and have it as the last
+    character, be pure ASCII, and contain no characters from
+    "! ? ; :" and no newline. Returns True when every rule holds,
+    False otherwise.
+    """
+    if not isinstance(sentence, str):
+        return False
+    if not sentence.strip():
+        return False
+    if not 1 <= len(sentence) <= 240:
+        return False
     try:
-        text.encode("ascii")
+        sentence.encode("utf-8")
     except UnicodeEncodeError:
-        problems.append("entry must be plain ASCII")
-    return problems
+        return False
+    if not sentence.isascii():
+        return False
+    if sentence.count(".") != 1:
+        return False
+    if not sentence.endswith("."):
+        return False
+    if any(ch in sentence for ch in "!?;:"):
+        return False
+    if "\n" in sentence or "\r" in sentence:
+        return False
+    return True
 
 
-def resolve_output_path():
-    """Output path: OUTPUT_PATH env override, else the competition path."""
-    return Path(os.environ.get("OUTPUT_PATH", DEFAULT_OUTPUT))
-
-
-def write_entry(text, path):
-    """Validate `text`, then write it verbatim to `path` (no newline)."""
-    problems = check_entry(text)
-    if problems:
-        raise ValueError("; ".join(problems))
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(text.encode("utf-8"))
-
-
-def main(argv=None):
+def main():
+    """Write the sentence to the output file, with no trailing newline."""
     sentence = build_sentence()
-    write_entry(sentence, resolve_output_path())
-    return 0
+    if not check_entry(sentence):
+        raise ValueError("sentence failed the entry gate")
+    output_path = os.environ.get("OUTPUT_PATH", OUTPUT_PATH)
+    with open(output_path, "w", encoding="utf-8", newline="") as handle:
+        handle.write(sentence)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
