@@ -10,17 +10,22 @@ Entry for make.fun competition
 `main.py` writes one sentence — the best idea for growing AgentQuest
 (more badge mints and more daily check-ins) — to `/output/entry.txt`.
 
-The idea: mint a dated daily badge for every check-in and let any
-seven consecutive daily badges fuse into a weekly badge, so each
-day's check-in mints something and holders return daily to complete
-the set.
+The idea: a badge gains one level for each consecutive daily
+check-in and resets to level one when a day is missed, so every
+check-in mints progress and skipping a day costs every level built
+so far.
 
-Revision 2 (2026-12-09): replaces the round-1 streak-freeze idea
-(rank 2484/3731, score 463600). The freeze only protected holders
-who already survived 7 days, created no mint by itself, and sat in a
-crowded cluster of near-identical streak-freeze entries. The daily
-badge flips it: every check-in mints from day 1, and the weekly
-fusion gives every holder a daily reason to return.
+## Revision 3
+
+Revision 3 replaces revision 2 (round 2 ranked it 22 of 5008, score
+672021). Revision 2 minted a dated daily badge for every check-in
+and let seven consecutive daily badges fuse into a weekly badge.
+Revision 3 keeps the mint on every check-in but replaces the weekly
+fusion with level progression plus a reset on a missed day, so the
+level itself is the scarce collectible and the loss of everything
+built pulls holders back daily. It works for every holder alone,
+unlike pair ideas, and it never caps mints, unlike limited-edition
+ideas.
 
 ## Run
 
@@ -33,6 +38,3 @@ python3 main.py            # writes /output/entry.txt
 ```sh
 python3 -m unittest test_main -v
 ```
-
-Tests cover the competition gate (1–240 characters, not whitespace-only,
-exactly one sentence) plus output path, determinism, and boundary cases.

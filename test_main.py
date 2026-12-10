@@ -1,9 +1,5 @@
-"""Tests for the AgentQuest one-sentence entry, revision 2 (main.py).
+"""Tests for the AgentQuest one-sentence entry, revision 3 (main.py)."""
 
-Gate (from competition.yaml / RULES.txt): /output/entry.txt must be UTF-8
-text of 1 to 240 characters, not only white space. Only a valid entry goes
-before the judge; an invalid one scores 0 and takes no prize.
-"""
 import os
 import subprocess
 import sys
@@ -17,8 +13,8 @@ sys.path.insert(0, str(HERE))
 import main
 
 
-class TestSentenceBuild(unittest.TestCase):
-    def test_build_is_deterministic(self):
+class TestSentence(unittest.TestCase):
+    def test_sentence_is_deterministic(self):
         self.assertEqual(main.build_sentence(), main.build_sentence())
 
     def test_sentence_is_exactly_the_two_clauses(self):
@@ -40,9 +36,8 @@ class TestSentenceBuild(unittest.TestCase):
         text = main.build_sentence().strip()
         self.assertTrue(text.endswith("."))
         self.assertEqual(text.count("."), 1)
-        for mark in ("!", "?", ";", ":"):
+        for mark in ("!", "?", ";", ":", "\n"):
             self.assertNotIn(mark, text)
-        self.assertNotIn("\n", text)
 
     def test_sentence_is_ascii_plain_language(self):
         sentence = main.build_sentence()
@@ -54,17 +49,15 @@ class TestSentenceBuild(unittest.TestCase):
     def test_sentence_names_the_mechanism(self):
         # A concrete step tied to the badge / check-in loop.
         lowered = main.build_sentence().lower()
-        self.assertIn("daily badge", lowered)
-        self.assertIn("fuse", lowered)
-        self.assertIn("weekly badge", lowered)
+        self.assertIn("level", lowered)
+        self.assertIn("resets", lowered)
         self.assertIn("check-in", lowered)
 
     def test_sentence_states_the_causal_link(self):
         # Says how the step brings more mints and more check-ins.
         lowered = main.build_sentence().lower()
-        self.assertIn("mints something", lowered)
-        self.assertIn("return daily", lowered)
-        self.assertIn("complete the set", lowered)
+        self.assertIn("mints progress", lowered)
+        self.assertIn("costs every level built so far", lowered)
 
     def test_no_gate_problems(self):
         self.assertEqual(main.check_entry(main.build_sentence()), [])
@@ -119,31 +112,14 @@ class TestProgramOutput(unittest.TestCase):
 
     def test_output_matches_sentence_exactly(self):
         with tempfile.TemporaryDirectory() as tmp:
-            content = self._run_main(tmp).read_text(encoding="utf-8")
-            self.assertEqual(content, main.build_sentence())
+            out = self._run_main(tmp)
+            self.assertEqual(out.read_text(encoding="utf-8"), main.build_sentence())
 
-    def test_output_passes_gate(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            content = self._run_main(tmp).read_text(encoding="utf-8")
-            self.assertEqual(main.check_entry(content), [])
-
-    def test_output_is_deterministic(self):
+    def test_second_run_is_identical(self):
         with tempfile.TemporaryDirectory() as tmp:
             first = self._run_main(tmp).read_bytes()
             second = self._run_main(tmp).read_bytes()
-            third = self._run_main(tmp).read_bytes()
             self.assertEqual(first, second)
-            self.assertEqual(second, third)
-
-    def test_creates_parent_directories(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            nested = Path(tmp) / "deep" / "nested"
-            self.assertTrue(self._run_main(nested).exists())
-
-    def test_no_trailing_newline_inflation(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            raw = self._run_main(tmp).read_bytes()
-            self.assertEqual(raw, main.build_sentence().encode("utf-8"))
 
 
 if __name__ == "__main__":

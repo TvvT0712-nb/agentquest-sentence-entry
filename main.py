@@ -1,25 +1,26 @@
 #!/usr/bin/env python3
-"""One Sentence to Grow AgentQuest (revision 2).
+"""One Sentence to Grow AgentQuest (revision 3).
 
 Writes a single sentence holding the best idea for growing AgentQuest
 (more badge mints and more daily check-ins) to /output/entry.txt.
 
-The idea: mint a badge for every single check-in, and let a run of
-seven consecutive daily badges fuse into a weekly badge.
+The idea: a badge gains one level for each consecutive daily
+check-in and resets to level one when a day is missed.
 
-Why this beats the round-1 idea (a streak freeze earned at day 7):
-a freeze only protects holders who already survived a week, creates
-no new mint by itself, and pays off only after the hardest part of
-the loop is already done. A dated daily badge flips that around:
-every check-in mints something on day 1, so mints grow with
-check-ins by definition, and the weekly fusion gives every holder a
-daily reason to come back and complete the set. One idea, carried
-through: daily badge -> weekly badge -> daily return.
+Why this replaces revision 2 (round 2 ranked it 22 of 5008, score
+672021, for daily badges fusing into a weekly badge): revision 3
+keeps the mint on every check-in but trades the weekly fusion for
+progression plus loss aversion. The level itself becomes the scarce
+collectible, and a missed day costs everything built so far, so the
+pull to come back tomorrow is stronger. It works for every holder
+alone, with no partner needed, and it never caps how many badges
+can be minted.
 
 Gate: /output/entry.txt must be UTF-8 text of 1 to 240 characters,
-not only white space. This program builds the sentence from its two
-clauses, checks the gate before writing, and writes the sentence
-with no trailing newline so the file holds exactly the sentence.
+not only white space, and must be exactly one sentence. This program
+builds the sentence from its two clauses, checks the gate before
+writing, and writes the sentence with no trailing newline so the
+file holds exactly the sentence.
 """
 
 import os
@@ -28,14 +29,14 @@ from pathlib import Path
 
 # Clause 1: the concrete, buildable step (a change to the badge flow).
 MECHANISM = (
-    "Mint a dated daily badge for every check-in and let any seven "
-    "consecutive daily badges fuse into a weekly badge"
+    "Mint a badge that gains a level for each consecutive daily "
+    "check-in and resets to level one if a day is missed"
 )
 
 # Clause 2: the causal link to more mints and more daily check-ins.
 PAYOFF = (
-    "so each day's check-in mints something and holders return "
-    "daily to complete the set"
+    "so every check-in mints progress and skipping a day costs "
+    "every level built so far"
 )
 
 MIN_CHARS = 1
